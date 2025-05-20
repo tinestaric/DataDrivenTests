@@ -1,0 +1,51 @@
+tests:
+  - scenario: RegularCustomerNoDiscount
+    customerNo: 
+    customerDiscGroup: 
+    unitPrice: 100
+    quantity: 1
+    lineDiscount: 0
+    minQuantity: 0
+    startDate: 
+    expectedDiscountPct: 0
+    expectedAmount: 100
+  - scenario: PreferredCustomerDiscount
+    customerNo: 
+    customerDiscGroup: PREFERRED
+    unitPrice: 100
+    quantity: 5
+    lineDiscount: 5
+    minQuantity: 5
+    startDate: 
+    expectedDiscountPct: 5
+    expectedAmount: 475
+  - scenario: VolumeDiscount
+    customerNo: 
+    customerDiscGroup: 
+    unitPrice: 100
+    quantity: 20
+    lineDiscount: 10
+    minQuantity: 20
+    startDate: 
+    expectedDiscountPct: 10
+    expectedAmount: 1800
+  - scenario: CustomerItemSpecificDiscount
+    customerNo: CUST001
+    customerDiscGroup: 
+    unitPrice: 100
+    quantity: 1
+    lineDiscount: 15
+    minQuantity: 0
+    startDate: 
+    expectedDiscountPct: 15
+    expectedAmount: 85
+  - scenario: CampaignPeriodDiscount
+    customerNo: 
+    customerDiscGroup: 
+    unitPrice: 100
+    quantity: 1
+    lineDiscount: 20
+    minQuantity: 0
+    startDate: TODAY
+    expectedDiscountPct: 20
+    expectedAmount: 80 
