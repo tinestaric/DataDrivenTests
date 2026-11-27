@@ -1,0 +1,289 @@
+name: Recording
+description: Test recording
+start:
+  profile: BUSINESS MANAGER
+steps:
+  - type: invoke
+    target:
+      - page: Business Manager Role Center
+        runtimeRef: b0
+      - part: Control16
+      - page: O365 Activities
+      - action: Ongoing Sales Orders
+    invokeType: DrillDown
+    description: Invoke DrillDown on <caption>Sales Orders</caption>
+  - type: page-shown
+    source:
+      page: Sales Order List
+    modal: false
+    runtimeId: b8n
+    description: Page <caption>Sales Orders</caption> was shown.
+  - type: invoke
+    target:
+      - page: Sales Order List
+        runtimeRef: b8n
+      - action: Control_New
+    invokeType: New
+    description: Invoke New on <caption>New</caption>
+  - type: page-shown
+    source:
+      page: Sales Order
+    modal: false
+    runtimeId: bif
+    description: Page <caption>New - Sales Order</caption> was shown.
+  - type: focus
+    target:
+      - page: Sales Order
+        runtimeRef: bif
+      - field: Sell-to Customer Name
+    description: Focus <caption>Customer Name</caption>
+  - type: input
+    target:
+      - page: Sales Order
+        runtimeRef: bif
+      - field: Sell-to Customer Name
+    value: ""
+    isFilterAsYouType: true
+    description: Input <value></value> into <caption>Customer Name</caption>
+  - type: page-shown
+    source:
+      page: lookup:Sell-to Customer Name
+    modal: false
+    runtimeId: b13l
+    description: Page <caption>Select</caption> was shown.
+  - type: invoke
+    target:
+      - page: lookup:Sell-to Customer Name
+        runtimeRef: b13l
+      - repeater: repeater
+    parameters:
+      AlwaysCommit: true
+    description: Invoke row on <caption>Customer</caption>
+  - type: page-closed
+    source:
+      page: lookup:Sell-to Customer Name
+    runtimeId: b13l
+    description: Page <caption>Select</caption> was closed.
+  - type: input
+    target:
+      - page: Sales Order
+        runtimeRef: bif
+      - part: SalesLines
+      - page: Sales Order Subform
+      - repeater: Control1
+      - field: No.
+    value: ""
+    isFilterAsYouType: true
+    description: Input <value></value> into <caption>No.</caption>
+  - type: focus
+    target:
+      - page: Sales Order
+        runtimeRef: bif
+      - part: SalesLines
+      - page: Sales Order Subform
+      - repeater: Control1
+      - field: No.
+    description: Focus <caption>No.</caption>
+  - type: page-shown
+    source:
+      page: lookup:No.
+    modal: false
+    runtimeId: b15m
+    description: Page <caption>Select</caption> was shown.
+  - type: invoke
+    target:
+      - page: lookup:No.
+        runtimeRef: b15m
+      - action: system:fulllist
+    description: Invoke <caption>Select from full list</caption>
+  - type: page-closed
+    source:
+      page: lookup:No.
+    runtimeId: b15m
+    description: Page <caption>Select</caption> was closed.
+  - type: page-shown
+    source:
+      page: Item Lookup
+    modal: false
+    runtimeId: b16f
+    description: Page <caption>Select - Items</caption> was shown.
+  - type: input
+    target:
+      - page: Item Lookup
+        runtimeRef: b16f
+      - scope: filter
+        field: filter:system:search
+    value: "1960"
+    isFilterAsYouType: true
+    description: Input <value>1960</value> into <caption>Search</caption>
+  - type: invoke
+    target:
+      - page: Item Lookup
+        runtimeRef: b16f
+      - repeater: Group
+    parameters:
+      AlwaysCommit: false
+    description: Invoke row on <caption>Group</caption>
+  - type: page-closed
+    source:
+      page: Item Lookup
+    runtimeId: b16f
+    description: Page <caption>Select - Items</caption> was closed.
+  - type: close-page
+    target:
+      - page: lookup:Sell-to Customer Name
+        runtimeRef: b13l
+    description: Close page <caption>Select</caption>
+  - type: input
+    target:
+      - page: Sales Order
+        runtimeRef: bif
+      - part: SalesLines
+      - page: Sales Order Subform
+      - repeater: Control1
+      - field: Location Code
+    value: ""
+    isFilterAsYouType: true
+    description: Input <value></value> into <caption>Location Code</caption>
+  - type: page-shown
+    source:
+      page: lookup:Location Code
+    modal: false
+    runtimeId: b1ao
+    description: Page <caption>Select</caption> was shown.
+  - type: invoke
+    target:
+      - page: lookup:Location Code
+        runtimeRef: b1ao
+      - action: system:fulllist
+    description: Invoke <caption>Select from full list</caption>
+  - type: page-closed
+    source:
+      page: lookup:Location Code
+    runtimeId: b1ao
+    description: Page <caption>Select</caption> was closed.
+  - type: page-shown
+    source:
+      page: Location List
+    modal: false
+    runtimeId: b1b5
+    description: Page <caption>Select - Locations</caption> was shown.
+  - type: input
+    target:
+      - page: Location List
+        runtimeRef: b1b5
+      - scope: filter
+        field: filter:system:search
+    value: silver
+    isFilterAsYouType: true
+    description: Input <value>silver</value> into <caption>Search</caption>
+  - type: invoke
+    target:
+      - page: Location List
+        runtimeRef: b1b5
+      - repeater: Control1
+    parameters:
+      AlwaysCommit: false
+    description: Invoke row on <caption>Control1</caption>
+  - type: page-closed
+    source:
+      page: Location List
+    runtimeId: b1b5
+    description: Page <caption>Select - Locations</caption> was closed.
+  - type: input
+    target:
+      - page: Sales Order
+        runtimeRef: bif
+      - part: SalesLines
+      - page: Sales Order Subform
+      - repeater: Control1
+      - field: Quantity
+    value: "5"
+    description: Input <value>5</value> into <caption>Quantity</caption>
+  - type: set-current-row
+    target:
+      - page: Sales Order
+        runtimeRef: bif
+      - part: SalesLines
+      - page: Sales Order Subform
+      - repeater: Control1
+    targetRecord:
+      relative: 1
+    description: Set current row in <caption>Control1</caption>
+  - type: input
+    target:
+      - page: Sales Order
+        runtimeRef: bif
+      - part: SalesLines
+      - page: Sales Order Subform
+      - repeater: Control1
+      - field: No.
+    value: ""
+    isFilterAsYouType: true
+    description: Input <value></value> into <caption>No.</caption>
+  - type: page-shown
+    source:
+      page: lookup:No.
+    modal: false
+    runtimeId: b1d7
+    description: Page <caption>Select</caption> was shown.
+  - type: invoke
+    target:
+      - page: lookup:No.
+        runtimeRef: b1d7
+      - action: system:fulllist
+    description: Invoke <caption>Select from full list</caption>
+  - type: page-closed
+    source:
+      page: lookup:No.
+    runtimeId: b1d7
+    description: Page <caption>Select</caption> was closed.
+  - type: page-shown
+    source:
+      page: Item Lookup
+    modal: false
+    runtimeId: b1e0
+    description: Page <caption>Select - Items</caption> was shown.
+  - type: input
+    target:
+      - page: Item Lookup
+        runtimeRef: b1e0
+      - scope: filter
+        field: filter:system:search
+    value: ser
+    isFilterAsYouType: true
+    description: Input <value>ser</value> into <caption>Search</caption>
+  - type: invoke
+    target:
+      - page: Item Lookup
+        runtimeRef: b1e0
+      - repeater: Group
+    parameters:
+      AlwaysCommit: false
+    description: Invoke row on <caption>Group</caption>
+  - type: page-closed
+    source:
+      page: Item Lookup
+    runtimeId: b1e0
+    description: Page <caption>Select - Items</caption> was closed.
+  - type: input
+    target:
+      - page: Sales Order
+        runtimeRef: bif
+      - part: SalesLines
+      - page: Sales Order Subform
+      - repeater: Control1
+      - field: Quantity
+    value: "1"
+    description: Input <value>1</value> into <caption>Quantity</caption>
+  - type: validate
+    target:
+      - page: Sales Order
+        runtimeRef: bif
+      - part: SalesLines
+      - page: Sales Order Subform
+      - field: Total Amount Incl. VAT
+    operation: =
+    value: 794.38
+    description: Validate <caption>Total Incl. VAT (GBP)</caption>
+      <operation>is</operation> <value>794.38</value>

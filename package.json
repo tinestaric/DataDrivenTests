@@ -1,0 +1,5 @@
+{
+  "dependencies": {
+    "@microsoft/bc-replay": "^0.1.76"
+  }
+}

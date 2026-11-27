@@ -1,0 +1,32 @@
+{
+    "name": "@microsoft/bc-replay",
+    "version": "0.1.76",
+    "description": "Tooling for using Business Central Page Scripting feature in automation.",
+    "bin": {
+        "replay": "./Replay.ps1"
+    },
+    "files": [
+        "dist/assets/dotnet-replay/*",
+        "player/dist/*.js",
+        "Replay.ps1"
+    ],
+    "scripts": {
+        "npm-pack": "npm pack"
+    },
+    "author": "Microsoft",
+    "license": "MIT",
+    "dependencies": {
+        "@playwright/test": "1.51.1",
+        "glob": "11.0.0",
+        "minimatch": "5.1.2",
+        "pako": "2.1.0",
+        "yaml": "2.5.1"
+    },
+    "devDependencies": {
+        "@types/node": "18.11.8",
+        "rimraf": "6.0.1",
+        "typescript": "5.5.4"
+    },
+    "homepage": "https://businesscentral.dynamics.com",
+    "keywords": []
+}

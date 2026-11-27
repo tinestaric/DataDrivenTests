@@ -22,3 +22,7 @@ cache_*
 RunTests/*
 .cursor/*
 .vscode/*
+node_modules/*
+playwright-report/*
+test-results/*
+results.xml

@@ -52,8 +52,6 @@ codeunit 90106 "DataDriven Sales Line Tests"
         Assert.AreEqual(ExpectedDisc, SalesLine."Line Discount %", StrSubstNo('Scenario %1: Incorrect discount percentage', Scenario));
         Assert.AreEqual(ExpectedAmount, SalesLine.Amount, StrSubstNo('Scenario %1: Incorrect amount', Scenario));
     end;
-#pragma warning restore AA0217
-#pragma warning restore AA0139
 
     local procedure CreateCustomerAndItem(var Customer: Record Customer; CustomerNo: Code[20]; CustomerDiscGroup: Code[20]; var Item: Record Item)
     begin
@@ -161,3 +159,5 @@ codeunit 90106 "DataDriven Sales Line Tests"
             StartDate := 0D;
     end;
 }
+#pragma warning restore AA0217
+#pragma warning restore AA0139

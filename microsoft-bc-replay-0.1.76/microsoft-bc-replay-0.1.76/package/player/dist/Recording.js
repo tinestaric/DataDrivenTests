@@ -1,0 +1,476 @@
+"use strict";
+/*!
+ * Copyright (c) Microsoft Corporation. All rights reserved.
+ * Licensed under the MIT License.
+ */
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    var desc = Object.getOwnPropertyDescriptor(m, k);
+    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      desc = { enumerable: true, get: function() { return m[k]; } };
+    }
+    Object.defineProperty(o, k2, desc);
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
+    Object.defineProperty(o, "default", { enumerable: true, value: v });
+}) : function(o, v) {
+    o["default"] = v;
+});
+var __importStar = (this && this.__importStar) || function (mod) {
+    if (mod && mod.__esModule) return mod;
+    var result = {};
+    if (mod != null) for (var k in mod) if (k !== "default" && Object.prototype.hasOwnProperty.call(mod, k)) __createBinding(result, mod, k);
+    __setModuleDefault(result, mod);
+    return result;
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.loadRecording = loadRecording;
+exports.forEach = forEach;
+exports.getStepsHolder = getStepsHolder;
+exports.hasSteps = hasSteps;
+exports.isScope = isScope;
+exports.isInclude = isInclude;
+exports.isLoaded = isLoaded;
+const fs = __importStar(require("fs"));
+const YAML = __importStar(require("yaml"));
+const Path = __importStar(require("path"));
+function loadRecording(path) {
+    const recording = loadRecordingCore(path);
+    return loadAllIncludes(validateRecording(recording, path), path);
+}
+function loadRecordingCore(path) {
+    const buffer = fs.readFileSync(path, "utf8");
+    return YAML.parse(buffer);
+}
+function validateRecording(recording, path, include) {
+    if (recording.description && recording.steps) {
+        return recording;
+    }
+    else {
+        if (include) {
+            include.log = {
+                start: new Date(),
+                error: { message: `${path} is not a valid recording.` },
+                fileError: "fileInvalid",
+            };
+        }
+        else {
+            throw new Error(`${path} is not a valid recording.`);
+        }
+    }
+}
+function loadAllIncludes(recording, containingFilePath) {
+    loadIncludesCore(recording, containingFilePath, [containingFilePath]);
+    return recording;
+}
+function loadIncludesCore(recording, containingFilePath, alreadyIncluded) {
+    const allIncludes = findAllIncludesNotLoaded(recording);
+    if (allIncludes.length === 0) {
+        return;
+    }
+    const base = Path.dirname(containingFilePath);
+    for (const include of allIncludes) {
+        const filePath = Path.resolve(base, normalizePath(include.file));
+        if (fs.existsSync(filePath)) {
+            if (alreadyIncluded.includes(filePath)) {
+                include.log = {
+                    start: new Date(),
+                    error: { message: `Circular include: ${include.file}` },
+                    fileError: "fileCircularInclude",
+                };
+            }
+            else {
+                const includedRecording = loadRecordingCore(filePath);
+                validateRecording(includedRecording, filePath, include);
+                include.recording = includedRecording;
+                loadIncludesCore(includedRecording, filePath, [...alreadyIncluded, filePath]);
+            }
+        }
+        else {
+            include.log = {
+                start: new Date(),
+                error: { message: `File not found: ${include.file}` },
+                fileError: "fileNotFound",
+            };
+        }
+    }
+}
+function normalizePath(path) {
+    return path.replace(/\\/g, "/");
+}
+function findAllIncludesNotLoaded(recording) {
+    const includes = [];
+    forEach(recording, (node) => {
+        if (isInclude(node) && !isLoaded(node)) {
+            includes.push(node);
+        }
+    });
+    return includes;
+}
+function forEach(node, includesOrFn, fn) {
+    if (!node) {
+        return;
+    }
+    if (typeof includesOrFn === "function") {
+        forEachCore(node, false, includesOrFn);
+    }
+    else {
+        forEachCore(node, includesOrFn, fn);
+    }
+}
+function forEachCore(node, includes, fn) {
+    if (!node) {
+        return;
+    }
+    if (!Array.isArray(node)) {
+        fn(node);
+        const stepsHolder = includes
+            ? getStepsHolder(node)
+            : node;
+        forEachCore(stepsHolder?.steps, includes, fn);
+    }
+    else {
+        for (let i = 0, l = node.length; i < l; i++) {
+            forEachCore(node[i], includes, fn);
+        }
+    }
+}
+function getStepsHolder(node) {
+    if (hasSteps(node) || isScope(node)) {
+        return node;
+    }
+    if (isInclude(node)) {
+        return node.recording;
+    }
+    return null;
+}
+function hasSteps(node) {
+    return "steps" in node;
+}
+function isScope(node) {
+    return node.type === "scope";
+}
+function isInclude(node) {
+    return node.type === "include";
+}
+function isLoaded(include) {
+    return !!include.recording;
+}
+//# sourceMappingURL=Recording.js.map
+// SIG // Begin signature block
+// SIG // MIIoKwYJKoZIhvcNAQcCoIIoHDCCKBgCAQExDzANBglg
+// SIG // hkgBZQMEAgEFADB3BgorBgEEAYI3AgEEoGkwZzAyBgor
+// SIG // BgEEAYI3AgEeMCQCAQEEEBDgyQbOONQRoqMAEEvTUJAC
+// SIG // AQACAQACAQACAQACAQAwMTANBglghkgBZQMEAgEFAAQg
+// SIG // 1hHpY5y28TPq/uVCUJQvGswRSTru5CBnPDexZpdqH+ag
+// SIG // gg12MIIF9DCCA9ygAwIBAgITMwAABARsdAb/VysncgAA
+// SIG // AAAEBDANBgkqhkiG9w0BAQsFADB+MQswCQYDVQQGEwJV
+// SIG // UzETMBEGA1UECBMKV2FzaGluZ3RvbjEQMA4GA1UEBxMH
+// SIG // UmVkbW9uZDEeMBwGA1UEChMVTWljcm9zb2Z0IENvcnBv
+// SIG // cmF0aW9uMSgwJgYDVQQDEx9NaWNyb3NvZnQgQ29kZSBT
+// SIG // aWduaW5nIFBDQSAyMDExMB4XDTI0MDkxMjIwMTExNFoX
+// SIG // DTI1MDkxMTIwMTExNFowdDELMAkGA1UEBhMCVVMxEzAR
+// SIG // BgNVBAgTCldhc2hpbmd0b24xEDAOBgNVBAcTB1JlZG1v
+// SIG // bmQxHjAcBgNVBAoTFU1pY3Jvc29mdCBDb3Jwb3JhdGlv
+// SIG // bjEeMBwGA1UEAxMVTWljcm9zb2Z0IENvcnBvcmF0aW9u
+// SIG // MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA
+// SIG // tCg32mOdDA6rBBnZSMwxwXegqiDEUFlvQH9Sxww07hY3
+// SIG // w7L52tJxLg0mCZjcszQddI6W4NJYb5E9QM319kyyE0l8
+// SIG // EvA/pgcxgljDP8E6XIlgVf6W40ms286Cr0azaA1f7vaJ
+// SIG // jjNhGsMqOSSSXTZDNnfKs5ENG0bkXeB2q5hrp0qLsm/T
+// SIG // WO3oFjeROZVHN2tgETswHR3WKTm6QjnXgGNj+V6rSZJO
+// SIG // /WkTqc8NesAo3Up/KjMwgc0e67x9llZLxRyyMWUBE9co
+// SIG // T2+pUZqYAUDZ84nR1djnMY3PMDYiA84Gw5JpceeED38O
+// SIG // 0cEIvKdX8uG8oQa047+evMfDRr94MG9EWwIDAQABo4IB
+// SIG // czCCAW8wHwYDVR0lBBgwFgYKKwYBBAGCN0wIAQYIKwYB
+// SIG // BQUHAwMwHQYDVR0OBBYEFPIboTWxEw1PmVpZS+AzTDwo
+// SIG // oxFOMEUGA1UdEQQ+MDykOjA4MR4wHAYDVQQLExVNaWNy
+// SIG // b3NvZnQgQ29ycG9yYXRpb24xFjAUBgNVBAUTDTIzMDAx
+// SIG // Mis1MDI5MjMwHwYDVR0jBBgwFoAUSG5k5VAF04KqFzc3
+// SIG // IrVtqMp1ApUwVAYDVR0fBE0wSzBJoEegRYZDaHR0cDov
+// SIG // L3d3dy5taWNyb3NvZnQuY29tL3BraW9wcy9jcmwvTWlj
+// SIG // Q29kU2lnUENBMjAxMV8yMDExLTA3LTA4LmNybDBhBggr
+// SIG // BgEFBQcBAQRVMFMwUQYIKwYBBQUHMAKGRWh0dHA6Ly93
+// SIG // d3cubWljcm9zb2Z0LmNvbS9wa2lvcHMvY2VydHMvTWlj
+// SIG // Q29kU2lnUENBMjAxMV8yMDExLTA3LTA4LmNydDAMBgNV
+// SIG // HRMBAf8EAjAAMA0GCSqGSIb3DQEBCwUAA4ICAQCI5g/S
+// SIG // KUFb3wdUHob6Qhnu0Hk0JCkO4925gzI8EqhS+K4umnvS
+// SIG // BU3acsJ+bJprUiMimA59/5x7WhJ9F9TQYy+aD9AYwMtb
+// SIG // KsQ/rst+QflfML+Rq8YTAyT/JdkIy7R/1IJUkyIS6srf
+// SIG // G1AKlX8n6YeAjjEb8MI07wobQp1F1wArgl2B1mpTqHND
+// SIG // lNqBjfpjySCScWjUHNbIwbDGxiFr93JoEh5AhJqzL+8m
+// SIG // onaXj7elfsjzIpPnl8NyH2eXjTojYC9a2c4EiX0571Ko
+// SIG // mhENF3RtR25A7/X7+gk6upuE8tyMy4sBkl2MUSF08U+E
+// SIG // 2LOVcR8trhYxV1lUi9CdgEU2CxODspdcFwxdT1+G8YNc
+// SIG // gzHyjx3BNSI4nOZcdSnStUpGhCXbaOIXfvtOSfQX/UwJ
+// SIG // oruhCugvTnub0Wna6CQiturglCOMyIy/6hu5rMFvqk9A
+// SIG // ltIJ0fSR5FwljW6PHHDJNbCWrZkaEgIn24M2mG1M/Ppb
+// SIG // /iF8uRhbgJi5zWxo2nAdyDBqWvpWxYIoee/3yIWpquVY
+// SIG // cYGhJp/1I1sq/nD4gBVrk1SKX7Do2xAMMO+cFETTNSJq
+// SIG // fTSSsntTtuBLKRB5mw5qglHKuzapDiiBuD1Zt4QwxA/1
+// SIG // kKcyQ5L7uBayG78kxlVNNbyrIOFH3HYmdH0Pv1dIX/Mq
+// SIG // 7avQpAfIiLpOWwcbjzCCB3owggVioAMCAQICCmEOkNIA
+// SIG // AAAAAAMwDQYJKoZIhvcNAQELBQAwgYgxCzAJBgNVBAYT
+// SIG // AlVTMRMwEQYDVQQIEwpXYXNoaW5ndG9uMRAwDgYDVQQH
+// SIG // EwdSZWRtb25kMR4wHAYDVQQKExVNaWNyb3NvZnQgQ29y
+// SIG // cG9yYXRpb24xMjAwBgNVBAMTKU1pY3Jvc29mdCBSb290
+// SIG // IENlcnRpZmljYXRlIEF1dGhvcml0eSAyMDExMB4XDTEx
+// SIG // MDcwODIwNTkwOVoXDTI2MDcwODIxMDkwOVowfjELMAkG
+// SIG // A1UEBhMCVVMxEzARBgNVBAgTCldhc2hpbmd0b24xEDAO
+// SIG // BgNVBAcTB1JlZG1vbmQxHjAcBgNVBAoTFU1pY3Jvc29m
+// SIG // dCBDb3Jwb3JhdGlvbjEoMCYGA1UEAxMfTWljcm9zb2Z0
+// SIG // IENvZGUgU2lnbmluZyBQQ0EgMjAxMTCCAiIwDQYJKoZI
+// SIG // hvcNAQEBBQADggIPADCCAgoCggIBAKvw+nIQHC6t2G6q
+// SIG // ghBNNLrytlghn0IbKmvpWlCquAY4GgRJun/DDB7dN2vG
+// SIG // EtgL8DjCmQawyDnVARQxQtOJDXlkh36UYCRsr55JnOlo
+// SIG // XtLfm1OyCizDr9mpK656Ca/XllnKYBoF6WZ26DJSJhIv
+// SIG // 56sIUM+zRLdd2MQuA3WraPPLbfM6XKEW9Ea64DhkrG5k
+// SIG // NXimoGMPLdNAk/jj3gcN1Vx5pUkp5w2+oBN3vpQ97/vj
+// SIG // K1oQH01WKKJ6cuASOrdJXtjt7UORg9l7snuGG9k+sYxd
+// SIG // 6IlPhBryoS9Z5JA7La4zWMW3Pv4y07MDPbGyr5I4ftKd
+// SIG // gCz1TlaRITUlwzluZH9TupwPrRkjhMv0ugOGjfdf8NBS
+// SIG // v4yUh7zAIXQlXxgotswnKDglmDlKNs98sZKuHCOnqWbs
+// SIG // YR9q4ShJnV+I4iVd0yFLPlLEtVc/JAPw0XpbL9Uj43Bd
+// SIG // D1FGd7P4AOG8rAKCX9vAFbO9G9RVS+c5oQ/pI0m8GLhE
+// SIG // fEXkwcNyeuBy5yTfv0aZxe/CHFfbg43sTUkwp6uO3+xb
+// SIG // n6/83bBm4sGXgXvt1u1L50kppxMopqd9Z4DmimJ4X7Iv
+// SIG // hNdXnFy/dygo8e1twyiPLI9AN0/B4YVEicQJTMXUpUMv
+// SIG // dJX3bvh4IFgsE11glZo+TzOE2rCIF96eTvSWsLxGoGyY
+// SIG // 0uDWiIwLAgMBAAGjggHtMIIB6TAQBgkrBgEEAYI3FQEE
+// SIG // AwIBADAdBgNVHQ4EFgQUSG5k5VAF04KqFzc3IrVtqMp1
+// SIG // ApUwGQYJKwYBBAGCNxQCBAweCgBTAHUAYgBDAEEwCwYD
+// SIG // VR0PBAQDAgGGMA8GA1UdEwEB/wQFMAMBAf8wHwYDVR0j
+// SIG // BBgwFoAUci06AjGQQ7kUBU7h6qfHMdEjiTQwWgYDVR0f
+// SIG // BFMwUTBPoE2gS4ZJaHR0cDovL2NybC5taWNyb3NvZnQu
+// SIG // Y29tL3BraS9jcmwvcHJvZHVjdHMvTWljUm9vQ2VyQXV0
+// SIG // MjAxMV8yMDExXzAzXzIyLmNybDBeBggrBgEFBQcBAQRS
+// SIG // MFAwTgYIKwYBBQUHMAKGQmh0dHA6Ly93d3cubWljcm9z
+// SIG // b2Z0LmNvbS9wa2kvY2VydHMvTWljUm9vQ2VyQXV0MjAx
+// SIG // MV8yMDExXzAzXzIyLmNydDCBnwYDVR0gBIGXMIGUMIGR
+// SIG // BgkrBgEEAYI3LgMwgYMwPwYIKwYBBQUHAgEWM2h0dHA6
+// SIG // Ly93d3cubWljcm9zb2Z0LmNvbS9wa2lvcHMvZG9jcy9w
+// SIG // cmltYXJ5Y3BzLmh0bTBABggrBgEFBQcCAjA0HjIgHQBM
+// SIG // AGUAZwBhAGwAXwBwAG8AbABpAGMAeQBfAHMAdABhAHQA
+// SIG // ZQBtAGUAbgB0AC4gHTANBgkqhkiG9w0BAQsFAAOCAgEA
+// SIG // Z/KGpZjgVHkaLtPYdGcimwuWEeFjkplCln3SeQyQwWVf
+// SIG // Liw++MNy0W2D/r4/6ArKO79HqaPzadtjvyI1pZddZYSQ
+// SIG // fYtGUFXYDJJ80hpLHPM8QotS0LD9a+M+By4pm+Y9G6XU
+// SIG // tR13lDni6WTJRD14eiPzE32mkHSDjfTLJgJGKsKKELuk
+// SIG // qQUMm+1o+mgulaAqPyprWEljHwlpblqYluSD9MCP80Yr
+// SIG // 3vw70L01724lruWvJ+3Q3fMOr5kol5hNDj0L8giJ1h/D
+// SIG // Mhji8MUtzluetEk5CsYKwsatruWy2dsViFFFWDgycSca
+// SIG // f7H0J/jeLDogaZiyWYlobm+nt3TDQAUGpgEqKD6CPxNN
+// SIG // ZgvAs0314Y9/HG8VfUWnduVAKmWjw11SYobDHWM2l4bf
+// SIG // 2vP48hahmifhzaWX0O5dY0HjWwechz4GdwbRBrF1HxS+
+// SIG // YWG18NzGGwS+30HHDiju3mUv7Jf2oVyW2ADWoUa9WfOX
+// SIG // pQlLSBCZgB/QACnFsZulP0V3HjXG0qKin3p6IvpIlR+r
+// SIG // +0cjgPWe+L9rt0uX4ut1eBrs6jeZeRhL/9azI2h15q/6
+// SIG // /IvrC4DqaTuv/DDtBEyO3991bWORPdGdVk5Pv4BXIqF4
+// SIG // ETIheu9BCrE/+6jMpF3BoYibV3FWTkhFwELJm3ZbCoBI
+// SIG // a/15n8G9bW1qyVJzEw16UM0xghoNMIIaCQIBATCBlTB+
+// SIG // MQswCQYDVQQGEwJVUzETMBEGA1UECBMKV2FzaGluZ3Rv
+// SIG // bjEQMA4GA1UEBxMHUmVkbW9uZDEeMBwGA1UEChMVTWlj
+// SIG // cm9zb2Z0IENvcnBvcmF0aW9uMSgwJgYDVQQDEx9NaWNy
+// SIG // b3NvZnQgQ29kZSBTaWduaW5nIFBDQSAyMDExAhMzAAAE
+// SIG // BGx0Bv9XKydyAAAAAAQEMA0GCWCGSAFlAwQCAQUAoIGu
+// SIG // MBkGCSqGSIb3DQEJAzEMBgorBgEEAYI3AgEEMBwGCisG
+// SIG // AQQBgjcCAQsxDjAMBgorBgEEAYI3AgEVMC8GCSqGSIb3
+// SIG // DQEJBDEiBCDTo8tXiiLvFdZSCkobyBEbSUaFrxkif7+P
+// SIG // l6dW3wO0kzBCBgorBgEEAYI3AgEMMTQwMqAUgBIATQBp
+// SIG // AGMAcgBvAHMAbwBmAHShGoAYaHR0cDovL3d3dy5taWNy
+// SIG // b3NvZnQuY29tMA0GCSqGSIb3DQEBAQUABIIBAJMoFqHp
+// SIG // COhNo5XKJ+B71lzXmHyXzhKEN+u96ahO2bOqpZIZY00K
+// SIG // luJdyqiJX9Epmw/nqDWCjxh0FfEaUVjipd5R7KjmrBPf
+// SIG // 9fkaKdw1XDJJCtFkwB33YsCG/MQ9HV9uknis2wCyU1/b
+// SIG // MejAThKgnkR+Odj/6KVMTtMWqshEsOF+KGMom+SY/cHK
+// SIG // +K+srYa7qC1TidcEw77M9sgxgidGrKaq/Z+zXAv2uAC1
+// SIG // N8bjJDrThY3KczPyij1o5TH/WyFzVeKR4GEYagmuetyQ
+// SIG // woVU7DqSspk85+ou7n/etZn3KAuFfLxc/5tVn5HttzJb
+// SIG // MIGKpvJcbaXUeoj67Y8NK6+zU52hgheXMIIXkwYKKwYB
+// SIG // BAGCNwMDATGCF4Mwghd/BgkqhkiG9w0BBwKgghdwMIIX
+// SIG // bAIBAzEPMA0GCWCGSAFlAwQCAQUAMIIBUgYLKoZIhvcN
+// SIG // AQkQAQSgggFBBIIBPTCCATkCAQEGCisGAQQBhFkKAwEw
+// SIG // MTANBglghkgBZQMEAgEFAAQgZ0VCQUSEGlvgqRX0QuoW
+// SIG // 9HLp9YJJNgsRFw8szDqsJgMCBme3sZBXbBgTMjAyNTAz
+// SIG // MTgyMDU0NDEuMzE4WjAEgAIB9KCB0aSBzjCByzELMAkG
+// SIG // A1UEBhMCVVMxEzARBgNVBAgTCldhc2hpbmd0b24xEDAO
+// SIG // BgNVBAcTB1JlZG1vbmQxHjAcBgNVBAoTFU1pY3Jvc29m
+// SIG // dCBDb3Jwb3JhdGlvbjElMCMGA1UECxMcTWljcm9zb2Z0
+// SIG // IEFtZXJpY2EgT3BlcmF0aW9uczEnMCUGA1UECxMeblNo
+// SIG // aWVsZCBUU1MgRVNOOkUwMDItMDVFMC1EOTQ3MSUwIwYD
+// SIG // VQQDExxNaWNyb3NvZnQgVGltZS1TdGFtcCBTZXJ2aWNl
+// SIG // oIIR7TCCByAwggUIoAMCAQICEzMAAAILEZ1WKZL5v4UA
+// SIG // AQAAAgswDQYJKoZIhvcNAQELBQAwfDELMAkGA1UEBhMC
+// SIG // VVMxEzARBgNVBAgTCldhc2hpbmd0b24xEDAOBgNVBAcT
+// SIG // B1JlZG1vbmQxHjAcBgNVBAoTFU1pY3Jvc29mdCBDb3Jw
+// SIG // b3JhdGlvbjEmMCQGA1UEAxMdTWljcm9zb2Z0IFRpbWUt
+// SIG // U3RhbXAgUENBIDIwMTAwHhcNMjUwMTMwMTk0MjU4WhcN
+// SIG // MjYwNDIyMTk0MjU4WjCByzELMAkGA1UEBhMCVVMxEzAR
+// SIG // BgNVBAgTCldhc2hpbmd0b24xEDAOBgNVBAcTB1JlZG1v
+// SIG // bmQxHjAcBgNVBAoTFU1pY3Jvc29mdCBDb3Jwb3JhdGlv
+// SIG // bjElMCMGA1UECxMcTWljcm9zb2Z0IEFtZXJpY2EgT3Bl
+// SIG // cmF0aW9uczEnMCUGA1UECxMeblNoaWVsZCBUU1MgRVNO
+// SIG // OkUwMDItMDVFMC1EOTQ3MSUwIwYDVQQDExxNaWNyb3Nv
+// SIG // ZnQgVGltZS1TdGFtcCBTZXJ2aWNlMIICIjANBgkqhkiG
+// SIG // 9w0BAQEFAAOCAg8AMIICCgKCAgEAqqz4rUYwF6hYdiB8
+// SIG // 0GA97spAz8iRfu/XuQpGOGmLG/d0Fbp+H2dybv9Fh67Q
+// SIG // BdybMEogFZe6dR9sxSq78oWlbkWHEnO2Lsj9BhxFau2F
+// SIG // Uubhd2C5S3qMhjjyklxrOmoFutAqlQYT0Ptp+PXumA/c
+// SIG // Br+mNB5gSpp0KmPwCiYo4FIkbpW9aLzRHE2ZkzUbtZmP
+// SIG // tCY4hLrPnheulTaAb9WtjFtCT2GxQYT8xR5XXRV3I39q
+// SIG // iJG+QWFrBS+0JQY1wKX9h5jaz8xt+oNcm6Pyp0Y0oCEa
+// SIG // R3mF8QSGghBrUdRJqSfdDkhR8VLu3iI1X3p6p1bWoNMg
+// SIG // EGO8xFklzDevgh4790gTbZuWSEcsgrFGRvOOeCvvOuW8
+// SIG // OxcLh/L5OUPtOyuZRWNNngQ8N1Cs1o1r6k6dqSvDE2uJ
+// SIG // KM75SoK0hqebIeexp5I5bzb7e/DV22U1SK8Eu8XCBo27
+// SIG // 0v9q+ZUQ0/kNz9rU/oOigz3S57ZXGxXR7rs8icsdFnwq
+// SIG // /Mx7/MBggd6jzm0VyuKKQCJ0kOI+YktvCgEyRsEGm0bn
+// SIG // mb4b3fTndMHBWDm+KK1L9XQ+V8BcipRgzzHEzzkK9IMZ
+// SIG // hEFay4iRKC8slvBFf2gxVF06McoX81meg3NJfXnrYdRL
+// SIG // djUNwP6gUecd96YynRyVSecaadgCN2czWCwwqjtZbYc9
+// SIG // Rmks/j0CAwEAAaOCAUkwggFFMB0GA1UdDgQWBBRmXCyI
+// SIG // 36/pelnjLoRPYLMXvfI//jAfBgNVHSMEGDAWgBSfpxVd
+// SIG // AF5iXYP05dJlpxtTNRnpcjBfBgNVHR8EWDBWMFSgUqBQ
+// SIG // hk5odHRwOi8vd3d3Lm1pY3Jvc29mdC5jb20vcGtpb3Bz
+// SIG // L2NybC9NaWNyb3NvZnQlMjBUaW1lLVN0YW1wJTIwUENB
+// SIG // JTIwMjAxMCgxKS5jcmwwbAYIKwYBBQUHAQEEYDBeMFwG
+// SIG // CCsGAQUFBzAChlBodHRwOi8vd3d3Lm1pY3Jvc29mdC5j
+// SIG // b20vcGtpb3BzL2NlcnRzL01pY3Jvc29mdCUyMFRpbWUt
+// SIG // U3RhbXAlMjBQQ0ElMjAyMDEwKDEpLmNydDAMBgNVHRMB
+// SIG // Af8EAjAAMBYGA1UdJQEB/wQMMAoGCCsGAQUFBwMIMA4G
+// SIG // A1UdDwEB/wQEAwIHgDANBgkqhkiG9w0BAQsFAAOCAgEA
+// SIG // mij1Z+hi3J5GzxHTNEfauGZtPuyXxtOfqZqj+pwOEsE9
+// SIG // upPR5SUI6sP/lpIkCw+KMCcaKCK/TA2W4mV+sqT4RfoN
+// SIG // T+bvAThFz2GJDlqcxRi0S7ZWR738aagCGu5oyxhw8yq/
+// SIG // 9dNgF2g+JhsnRMGixoVJ/QwRnTJuXYYorFgKm/yzeJZu
+// SIG // Drl+GC6inFv9MknByoKaxoC2Puqar9Mz1O+I+3gq/jw0
+// SIG // zWDPLRSf27VJwTS8jhOFmcASKuLZ7143dnAjrYFJ6EIx
+// SIG // VNWWO2VnZ8twSW394Qa29zQdiFOJ7uttrVa29XzZMHb0
+// SIG // +dNVkVATHfaBX+MYn49o9gpW79VxpY15nesiY77fmwbr
+// SIG // yS1LnPZvrzCjlskcFHbzpfxOWvM1dzK4wp2OnyKy0Dcw
+// SIG // TmepJSAjwovthqm1YjNAiOgm2cqXouUa/YSWx/K2RM42
+// SIG // mFi56/1z7FNMK9k5+i/XScdqvywKCvqL4gCJ49Gj+Ika
+// SIG // zMlEjuii9isGOsyXOkg8Wx5MGB3UEazzT90rrTIOi4AU
+// SIG // r7Zn6sIGlyB5AqIlBRAM/XBiKr4IxqRqaSk3E7qKNxBI
+// SIG // Kf80XdMMVtEKpld8oGBonHp99CgFh6yhQvEm8HOqguKa
+// SIG // HVWWCWZoqxwT/7qO7EJ3uR9MbXbw5lw1H8uYDYy5Y0CF
+// SIG // LCYUEssl20o0m9muY4TlH8cwggdxMIIFWaADAgECAhMz
+// SIG // AAAAFcXna54Cm0mZAAAAAAAVMA0GCSqGSIb3DQEBCwUA
+// SIG // MIGIMQswCQYDVQQGEwJVUzETMBEGA1UECBMKV2FzaGlu
+// SIG // Z3RvbjEQMA4GA1UEBxMHUmVkbW9uZDEeMBwGA1UEChMV
+// SIG // TWljcm9zb2Z0IENvcnBvcmF0aW9uMTIwMAYDVQQDEylN
+// SIG // aWNyb3NvZnQgUm9vdCBDZXJ0aWZpY2F0ZSBBdXRob3Jp
+// SIG // dHkgMjAxMDAeFw0yMTA5MzAxODIyMjVaFw0zMDA5MzAx
+// SIG // ODMyMjVaMHwxCzAJBgNVBAYTAlVTMRMwEQYDVQQIEwpX
+// SIG // YXNoaW5ndG9uMRAwDgYDVQQHEwdSZWRtb25kMR4wHAYD
+// SIG // VQQKExVNaWNyb3NvZnQgQ29ycG9yYXRpb24xJjAkBgNV
+// SIG // BAMTHU1pY3Jvc29mdCBUaW1lLVN0YW1wIFBDQSAyMDEw
+// SIG // MIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEA
+// SIG // 5OGmTOe0ciELeaLL1yR5vQ7VgtP97pwHB9KpbE51yMo1
+// SIG // V/YBf2xK4OK9uT4XYDP/XE/HZveVU3Fa4n5KWv64NmeF
+// SIG // RiMMtY0Tz3cywBAY6GB9alKDRLemjkZrBxTzxXb1hlDc
+// SIG // wUTIcVxRMTegCjhuje3XD9gmU3w5YQJ6xKr9cmmvHaus
+// SIG // 9ja+NSZk2pg7uhp7M62AW36MEBydUv626GIl3GoPz130
+// SIG // /o5Tz9bshVZN7928jaTjkY+yOSxRnOlwaQ3KNi1wjjHI
+// SIG // NSi947SHJMPgyY9+tVSP3PoFVZhtaDuaRr3tpK56KTes
+// SIG // y+uDRedGbsoy1cCGMFxPLOJiss254o2I5JasAUq7vnGp
+// SIG // F1tnYN74kpEeHT39IM9zfUGaRnXNxF803RKJ1v2lIH1+
+// SIG // /NmeRd+2ci/bfV+AutuqfjbsNkz2K26oElHovwUDo9Fz
+// SIG // pk03dJQcNIIP8BDyt0cY7afomXw/TNuvXsLz1dhzPUNO
+// SIG // wTM5TI4CvEJoLhDqhFFG4tG9ahhaYQFzymeiXtcodgLi
+// SIG // Mxhy16cg8ML6EgrXY28MyTZki1ugpoMhXV8wdJGUlNi5
+// SIG // UPkLiWHzNgY1GIRH29wb0f2y1BzFa/ZcUlFdEtsluq9Q
+// SIG // BXpsxREdcu+N+VLEhReTwDwV2xo3xwgVGD94q0W29R6H
+// SIG // XtqPnhZyacaue7e3PmriLq0CAwEAAaOCAd0wggHZMBIG
+// SIG // CSsGAQQBgjcVAQQFAgMBAAEwIwYJKwYBBAGCNxUCBBYE
+// SIG // FCqnUv5kxJq+gpE8RjUpzxD/LwTuMB0GA1UdDgQWBBSf
+// SIG // pxVdAF5iXYP05dJlpxtTNRnpcjBcBgNVHSAEVTBTMFEG
+// SIG // DCsGAQQBgjdMg30BATBBMD8GCCsGAQUFBwIBFjNodHRw
+// SIG // Oi8vd3d3Lm1pY3Jvc29mdC5jb20vcGtpb3BzL0RvY3Mv
+// SIG // UmVwb3NpdG9yeS5odG0wEwYDVR0lBAwwCgYIKwYBBQUH
+// SIG // AwgwGQYJKwYBBAGCNxQCBAweCgBTAHUAYgBDAEEwCwYD
+// SIG // VR0PBAQDAgGGMA8GA1UdEwEB/wQFMAMBAf8wHwYDVR0j
+// SIG // BBgwFoAU1fZWy4/oolxiaNE9lJBb186aGMQwVgYDVR0f
+// SIG // BE8wTTBLoEmgR4ZFaHR0cDovL2NybC5taWNyb3NvZnQu
+// SIG // Y29tL3BraS9jcmwvcHJvZHVjdHMvTWljUm9vQ2VyQXV0
+// SIG // XzIwMTAtMDYtMjMuY3JsMFoGCCsGAQUFBwEBBE4wTDBK
+// SIG // BggrBgEFBQcwAoY+aHR0cDovL3d3dy5taWNyb3NvZnQu
+// SIG // Y29tL3BraS9jZXJ0cy9NaWNSb29DZXJBdXRfMjAxMC0w
+// SIG // Ni0yMy5jcnQwDQYJKoZIhvcNAQELBQADggIBAJ1Vffwq
+// SIG // reEsH2cBMSRb4Z5yS/ypb+pcFLY+TkdkeLEGk5c9MTO1
+// SIG // OdfCcTY/2mRsfNB1OW27DzHkwo/7bNGhlBgi7ulmZzpT
+// SIG // Td2YurYeeNg2LpypglYAA7AFvonoaeC6Ce5732pvvinL
+// SIG // btg/SHUB2RjebYIM9W0jVOR4U3UkV7ndn/OOPcbzaN9l
+// SIG // 9qRWqveVtihVJ9AkvUCgvxm2EhIRXT0n4ECWOKz3+SmJ
+// SIG // w7wXsFSFQrP8DJ6LGYnn8AtqgcKBGUIZUnWKNsIdw2Fz
+// SIG // Lixre24/LAl4FOmRsqlb30mjdAy87JGA0j3mSj5mO0+7
+// SIG // hvoyGtmW9I/2kQH2zsZ0/fZMcm8Qq3UwxTSwethQ/gpY
+// SIG // 3UA8x1RtnWN0SCyxTkctwRQEcb9k+SS+c23Kjgm9swFX
+// SIG // SVRk2XPXfx5bRAGOWhmRaw2fpCjcZxkoJLo4S5pu+yFU
+// SIG // a2pFEUep8beuyOiJXk+d0tBMdrVXVAmxaQFEfnyhYWxz
+// SIG // /gq77EFmPWn9y8FBSX5+k77L+DvktxW/tM4+pTFRhLy/
+// SIG // AsGConsXHRWJjXD+57XQKBqJC4822rpM+Zv/Cuk0+CQ1
+// SIG // ZyvgDbjmjJnW4SLq8CdCPSWU5nR0W2rRnj7tfqAxM328
+// SIG // y+l7vzhwRNGQ8cirOoo6CGJ/2XBjU02N7oJtpQUQwXEG
+// SIG // ahC0HVUzWLOhcGbyoYIDUDCCAjgCAQEwgfmhgdGkgc4w
+// SIG // gcsxCzAJBgNVBAYTAlVTMRMwEQYDVQQIEwpXYXNoaW5n
+// SIG // dG9uMRAwDgYDVQQHEwdSZWRtb25kMR4wHAYDVQQKExVN
+// SIG // aWNyb3NvZnQgQ29ycG9yYXRpb24xJTAjBgNVBAsTHE1p
+// SIG // Y3Jvc29mdCBBbWVyaWNhIE9wZXJhdGlvbnMxJzAlBgNV
+// SIG // BAsTHm5TaGllbGQgVFNTIEVTTjpFMDAyLTA1RTAtRDk0
+// SIG // NzElMCMGA1UEAxMcTWljcm9zb2Z0IFRpbWUtU3RhbXAg
+// SIG // U2VydmljZaIjCgEBMAcGBSsOAwIaAxUAqEJ3VCTdz6at
+// SIG // sYfEYbbEd+TQmcGggYMwgYCkfjB8MQswCQYDVQQGEwJV
+// SIG // UzETMBEGA1UECBMKV2FzaGluZ3RvbjEQMA4GA1UEBxMH
+// SIG // UmVkbW9uZDEeMBwGA1UEChMVTWljcm9zb2Z0IENvcnBv
+// SIG // cmF0aW9uMSYwJAYDVQQDEx1NaWNyb3NvZnQgVGltZS1T
+// SIG // dGFtcCBQQ0EgMjAxMDANBgkqhkiG9w0BAQsFAAIFAOuD
+// SIG // zEcwIhgPMjAyNTAzMTgxMDQxMTFaGA8yMDI1MDMxOTEw
+// SIG // NDExMVowdzA9BgorBgEEAYRZCgQBMS8wLTAKAgUA64PM
+// SIG // RwIBADAKAgEAAgJBtAIB/zAHAgEAAgISPjAKAgUA64Ud
+// SIG // xwIBADA2BgorBgEEAYRZCgQCMSgwJjAMBgorBgEEAYRZ
+// SIG // CgMCoAowCAIBAAIDB6EgoQowCAIBAAIDAYagMA0GCSqG
+// SIG // SIb3DQEBCwUAA4IBAQBa+PG5k9GYfglkddSHK80mkSFh
+// SIG // AUR9nj6GNllEoishs724Wy5ZFqld8BgW8wahwIScO9nd
+// SIG // jGrEEJ0h4d0Cx3dpPMUvEFb7qwUI4iLQ2DlBDSNsr04Y
+// SIG // RCcZWsy6g8jsjhKIgHIbcI0G6QUFpSLrgEO7fWphZ3mX
+// SIG // jpfZ6zDXwaf6CzVdZR7HR73Gef0SkxA9oo/SFyID3a6e
+// SIG // /w8LDkF4szYGPq1ozkRiUiUr1CNT/1hTS9LuRYAN9FT4
+// SIG // hi2Wbfw0nY1dbviqI0VaHDKOgAY546F6/mEHOZhzpLXb
+// SIG // VXWLZgnSRVLGx9UtCtp4RJ55EdXIeKeHwcjdAs17fR+U
+// SIG // aUbZyW6QMYIEDTCCBAkCAQEwgZMwfDELMAkGA1UEBhMC
+// SIG // VVMxEzARBgNVBAgTCldhc2hpbmd0b24xEDAOBgNVBAcT
+// SIG // B1JlZG1vbmQxHjAcBgNVBAoTFU1pY3Jvc29mdCBDb3Jw
+// SIG // b3JhdGlvbjEmMCQGA1UEAxMdTWljcm9zb2Z0IFRpbWUt
+// SIG // U3RhbXAgUENBIDIwMTACEzMAAAILEZ1WKZL5v4UAAQAA
+// SIG // AgswDQYJYIZIAWUDBAIBBQCgggFKMBoGCSqGSIb3DQEJ
+// SIG // AzENBgsqhkiG9w0BCRABBDAvBgkqhkiG9w0BCQQxIgQg
+// SIG // pEFvHW6aCSh+zY2BGvTksc3oKyJbn5DuPeM8MiG/vYMw
+// SIG // gfoGCyqGSIb3DQEJEAIvMYHqMIHnMIHkMIG9BCA01XSr
+// SIG // uje+24dMHTshfqIETfLyiXMOY539vxLrLGJKMzCBmDCB
+// SIG // gKR+MHwxCzAJBgNVBAYTAlVTMRMwEQYDVQQIEwpXYXNo
+// SIG // aW5ndG9uMRAwDgYDVQQHEwdSZWRtb25kMR4wHAYDVQQK
+// SIG // ExVNaWNyb3NvZnQgQ29ycG9yYXRpb24xJjAkBgNVBAMT
+// SIG // HU1pY3Jvc29mdCBUaW1lLVN0YW1wIFBDQSAyMDEwAhMz
+// SIG // AAACCxGdVimS+b+FAAEAAAILMCIEINgmnd5GSN/r12u8
+// SIG // FsH7C/miGTAM8fhYCzaJkwaHgwduMA0GCSqGSIb3DQEB
+// SIG // CwUABIICAKhI3IHd3nkf6+hyuoTed9wA/MtFRi4iCYgJ
+// SIG // iYw1clgG0llrB4hj3tZD3Ln2uQ3td7SZgesUhADuhk/S
+// SIG // rQ1V8kgKQVUriGEWk/4dSFZjAln3wBP05L3KSzNvAKuG
+// SIG // UaQeWWuzEbIrl/bv5x9h8WxRmfKeQrDIeH1por4UQquT
+// SIG // bqH15UDJMCf7bZMF2Xh9AbewhbVjROudHHGszQDKliv9
+// SIG // LYlaDyv6BpFFoEQWfCu63idVh5YQ4nWW6N/OQF/m8wQQ
+// SIG // JZeYxg81Y8pJLFX54+oxs6zyfQIfYXvlUkRu0DnqCdne
+// SIG // mjsSTV27qO8qM89/HwMCv4NUVRSnYrrzsR72V1GnUIk8
+// SIG // DR4GEGISxBCaR3BX49EPcJhWmHAziTY2BnifowPFp+os
+// SIG // RoxYP8uT8IOumHXogHfio3yhlE+NTSSC0YbAztsoU6e3
+// SIG // 7xp/9ru77oezlDU+0WTdxmozYy9KmGZ8mgDoEjib9sjN
+// SIG // EJqKGWh2jdvvbA9DI44Cu/GzflN8VjrJsCfXT6DxzV6v
+// SIG // H8uG6x/XV86TV4WRWEF5isQDbnUflq98Qjhvg5hLCGX/
+// SIG // JkbTkoasDr//tGxzwR2slS0BeUeGO/yQu+Z/PjTybCYV
+// SIG // 25ohWR2idC2cnLg4OZpqmCxTGHc+5/eqZcTNbe60/orW
+// SIG // XLpTbCmfr9Mox7+QQII6Nk20SDRy9raA
+// SIG // End signature block
